@@ -11,11 +11,9 @@ namespace Stealth::World {
     namespace {
         template <typename TileMapType>
         sf::Sprite spriteFromColorMap(const TileMapType& colors, sf::Texture& texture) {
-            sf::Image im;
-            sf::Sprite sprite;
-            im.create(colors.width(), colors.length(), (uint8_t*) colors.data());
+            sf::Image im(sf::Vector2u(colors.width(), colors.length()), (const std::uint8_t*) colors.data());
             texture.loadFromImage(im);
-            sprite.setTexture(texture);
+            sf::Sprite sprite(texture);
             return sprite;
         }
     }

@@ -9,17 +9,19 @@
 #include <unordered_map>
 #include <iostream>
 #include <string>
+#include <variant>
+#include <optional>
 
 using StealthColor::Color, Stealth::World::TerrainMap, Stealth::World::TerrainConfig,
     Stealth::World::TerrainScaleConfig, Stealth::World::TerrainSetting,
     Stealth::World::TerrainMember, Stealth::World::TerrainMapSpriteManager,
     StealthColor::DiscreteColorPalette, StealthColor::GradientColorPalette;
 
-const std::unordered_map<sf::Keyboard::Key, int> keyBindings = {
-    {sf::Keyboard::E, TerrainMember::Elevation},
-    {sf::Keyboard::T, TerrainMember::Temperature},
-    {sf::Keyboard::W, TerrainMember::WaterTable},
-    {sf::Keyboard::F, TerrainMember::Foliage},
+const std::unordered_map<sf::Keyboard::Scancode, int> keyBindings = {
+    {sf::Keyboard::Scancode::E, TerrainMember::Elevation},
+    {sf::Keyboard::Scancode::T, TerrainMember::Temperature},
+    {sf::Keyboard::Scancode::W, TerrainMember::WaterTable},
+    {sf::Keyboard::Scancode::F, TerrainMember::Foliage},
 };
 
 std::array<bool, TerrainMember::SIZE> visibleLayers{
@@ -98,13 +100,13 @@ int main() {
     updateColorMaps(terrainMap, spriteManager);
     long currentFrameTime = 0;
 
-    sf::RenderWindow window(sf::VideoMode(WINDOW_X, WINDOW_Y), "Terrain Test");
+    sf::RenderWindow window(sf::VideoMode({static_cast<unsigned int>(WINDOW_X), static_cast<unsigned int>(WINDOW_Y)}), "Terrain Test");
     while (window.isOpen()) {
         decltype(std::chrono::steady_clock::now()) frameStart, frameEnd;
         for (int i = 0; i < NUM_TERRAIN_LAYERS; ++i) {
             frameStart = std::chrono::steady_clock::now();
             // Clear
-            window.clear(sf::Color(0x808080FF));
+            window.clear(sf::Color(0x80, 0x80, 0x80, 0xFF));
             // Draw
             for (int mapType = 0; mapType < terrainMap.numMembers(); ++mapType) {
                 if (visibleLayers[mapType]) window.draw(spriteManager.getSpriteFromLayer(mapType, i));
@@ -112,19 +114,19 @@ int main() {
             // Display.
             window.display();
             // Handle events.
-            sf::Event event;
-            while (window.pollEvent(event)) {
-                if(event.type == sf::Event::Closed) {
-                  window.close();
-                } else if (event.type == sf::Event::KeyPressed) {
+            while (std::optional<sf::Event> eventOpt = window.pollEvent()) {
+                const sf::Event& event = *eventOpt;
+                if (event.is<sf::Event::Closed>()) {
+                    window.close();
+                } else if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>()) {
                     // Enable/disable layers based on key presses.
-                    if (keyBindings.count(event.key.code) > 0) {
-                        visibleLayers[keyBindings.at(event.key.code)] ^= true;
-                    } else if (event.key.code == sf::Keyboard::Right) {
+                    if (keyBindings.count(keyPressed->scancode) > 0) {
+                        visibleLayers[keyBindings.at(keyPressed->scancode)] ^= true;
+                    } else if (keyPressed->scancode == sf::Keyboard::Scancode::Right) {
                         ++currentSeed;
                         Stealth::World::generateTerrainMap(terrainMap, temperateGrasslands, terrainScaleConfig, currentSeed);
                         updateColorMaps(terrainMap, spriteManager);
-                    } else if (event.key.code == sf::Keyboard::Left) {
+                    } else if (keyPressed->scancode == sf::Keyboard::Scancode::Left) {
                         --currentSeed;
                         Stealth::World::generateTerrainMap(terrainMap, temperateGrasslands, terrainScaleConfig, currentSeed);
                         updateColorMaps(terrainMap, spriteManager);
